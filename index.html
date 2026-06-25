@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sun Meeting — ระบบจองห้องประชุม</title>
+
+<!-- ============================================================= -->
+<!--  ⬇️⬇️⬇️  วาง URL ของ Google Apps Script (Web App) ตรงนี้  ⬇️⬇️⬇️   -->
+<!--  คัดลอกมาจากตอน Deploy (ลงท้ายด้วย /exec) แล้ววางในเครื่องหมาย ""  -->
+<!--  ตัวอย่าง: const SCRIPT_URL = "https://script.google.com/macros/s/AKfyc..../exec"; -->
+<!--  ถ้าปล่อยว่าง ระบบจะทำงานแบบทดสอบ (เก็บข้อมูลในเครื่องนี้เครื่องเดียว)        -->
+<!-- ============================================================= -->
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzMKRcgRYRh3HwzwkEmqrSVS7E1JB_RFGW3FDdtsF5SIWZv1Vo2CP5QHbNd-9T_wBBv/exec";
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --grad: linear-gradient(95deg,#ff8a00 0%,#ff5e62 45%,#e52e71 100%);
+    --grad-soft: linear-gradient(95deg,#fff4e8,#ffe9ef);
+    --orange:#ff7a18; --pink:#e52e71;
+    --ink:#2b2330; --muted:#8a8195; --line:#efe9ef;
+    --bg:#faf7fb; --card:#ffffff;
+    --green:#1f9d57; --green-bg:#e7f6ee;
+    --red:#d83a4b; --red-bg:#fdeaec;
+    --amber:#b9770a; --amber-bg:#fff3e0;
+    --shadow:0 10px 30px rgba(90,40,70,.08);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Prompt',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+  a{color:inherit}
+  /* Header */
+  header{background:var(--grad);color:#fff;padding:0;position:sticky;top:0;z-index:30;box-shadow:0 4px 18px rgba(229,46,113,.25)}
+  .bar{max-width:1180px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
+  .logo .ic{width:34px;height:34px;background:rgba(255,255,255,.22);border-radius:10px;display:grid;place-items:center;font-size:18px}
+  .nav{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .nav button{font-family:inherit;font-size:14px;font-weight:500;border:0;cursor:pointer;border-radius:10px;padding:9px 16px;background:rgba(255,255,255,.18);color:#fff;transition:.15s}
+  .nav button:hover{background:rgba(255,255,255,.3)}
+  .nav button.active{background:#fff;color:var(--pink);font-weight:600}
+  .conn{display:flex;align-items:center;gap:6px;font-size:12.5px;background:rgba(255,255,255,.16);padding:7px 11px;border-radius:20px;cursor:pointer}
+  .dot{width:8px;height:8px;border-radius:50%;background:#7CFFB2;box-shadow:0 0 0 3px rgba(124,255,178,.3)}
+  .dot.off{background:#ffd27a;box-shadow:0 0 0 3px rgba(255,210,122,.3)}
+  /* Layout */
+  main{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
+  .banner{background:var(--amber-bg);border:1px solid #ffe2b0;color:#7a4e00;padding:12px 16px;border-radius:12px;margin-bottom:20px;font-size:13.5px;display:flex;gap:10px;align-items:flex-start}
+  .banner b{font-weight:600}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+  .card h2{margin:0 0 18px;font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px}
+  .card h2::before{content:"";width:5px;height:20px;border-radius:3px;background:var(--grad)}
+  /* Form */
+  label{display:block;font-size:13.5px;font-weight:500;margin:0 0 6px;color:#5b5364}
+  label .req{color:var(--pink)}
+  .field{margin-bottom:16px}
+  input,select{width:100%;font-family:inherit;font-size:15px;color:var(--ink);padding:12px 13px;border:1.5px solid var(--line);border-radius:11px;background:#fff;transition:.15s;outline:none}
+  input:focus,select:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(229,46,113,.12)}
+  input::placeholder{color:#c2bcc9}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .btn{width:100%;font-family:inherit;font-size:16px;font-weight:600;color:#fff;background:var(--grad);border:0;border-radius:12px;padding:14px;cursor:pointer;transition:.15s;box-shadow:0 8px 20px rgba(229,46,113,.28)}
+  .btn:hover{filter:brightness(1.04)}
+  .btn:disabled{opacity:.6;cursor:not-allowed;box-shadow:none}
+  .btn.sec{background:#fff;color:var(--pink);border:1.5px solid #f3cfdd;box-shadow:none}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+  /* Room list */
+  .room{display:flex;align-items:center;gap:13px;padding:13px;border:1.5px solid var(--line);border-radius:13px;margin-bottom:11px;transition:.15s;cursor:pointer}
+  .room:hover{border-color:#f3cfdd;background:#fffafc}
+  .room:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+  .room .av{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:20px;background:var(--grad-soft);flex:none}
+  .room .info{flex:1;min-width:0}
+  .room .nm{font-weight:600;font-size:15px}
+  .room .cap{font-size:12.5px;color:var(--muted)}
+  .badge{font-size:12px;font-weight:600;padding:5px 11px;border-radius:20px;white-space:nowrap}
+  .badge.free{color:var(--green);background:var(--green-bg)}
+  .badge.busy{color:var(--red);background:var(--red-bg)}
+  .room .sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .tl{position:relative;height:10px;border-radius:5px;background:var(--green-bg);margin-top:8px;overflow:hidden}
+  .tl .seg{position:absolute;top:0;bottom:0;background:var(--red);opacity:.85}
+  .tl-lab{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:3px}
+  /* Report */
+  .filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px}
+  .filters .f{flex:1;min-width:150px}
+  .filters .f label{margin-bottom:5px}
+  .stat-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .stat{flex:1;min-width:120px;background:var(--grad-soft);border-radius:13px;padding:14px 16px}
+  .stat .n{font-size:24px;font-weight:700;color:var(--pink)}
+  .stat .t{font-size:12.5px;color:#7a5566}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  thead th{text-align:left;font-weight:600;font-size:12.5px;color:var(--muted);padding:10px 12px;border-bottom:2px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+  thead th:hover{color:var(--pink)}
+  tbody td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tbody tr:hover{background:#fffafc}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;background:var(--grad-soft);color:#a83b5e;padding:4px 10px;border-radius:20px}
+  .who{font-weight:600}
+  .tag-past{font-size:11px;color:var(--muted);background:#f3f0f5;padding:2px 8px;border-radius:10px;margin-left:6px}
+  .tag-today{font-size:11px;color:#a05a00;background:var(--amber-bg);padding:2px 8px;border-radius:10px;margin-left:6px}
+  .x{cursor:pointer;border:0;background:#fdeaec;color:var(--red);font-family:inherit;font-size:12.5px;font-weight:500;padding:6px 11px;border-radius:9px;transition:.15s}
+  .x:hover{background:var(--red);color:#fff}
+  .empty{text-align:center;color:var(--muted);padding:46px 16px;font-size:14px}
+  .empty .big{font-size:40px;margin-bottom:8px}
+  .tbl-wrap{overflow-x:auto}
+  /* Toast */
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:#2b2330;color:#fff;padding:13px 20px;border-radius:12px;font-size:14px;z-index:90;transition:.25s;box-shadow:0 12px 30px rgba(0,0,0,.25);max-width:90vw}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.ok{background:#1f7a4d}
+  #toast.err{background:#c22f40}
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(40,25,40,.5);display:none;place-items:center;z-index:80;padding:20px}
+  .modal.show{display:grid}
+  .modal .box{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:26px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal h3{margin:0 0 6px;font-size:18px}
+  .modal p{margin:0 0 16px;font-size:13.5px;color:var(--muted)}
+  .modal .row{display:flex;gap:10px;margin-top:18px}
+  .modal .row .btn{flex:1}
+  .loading{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);padding:40px;font-size:14px}
+  .spin{width:18px;height:18px;border:2.5px solid #f0dde6;border-top-color:var(--pink);border-radius:50%;animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hidden{display:none !important}
+  /* Calendar (day grid) */
+  .cal-tools{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .cal-tools input{width:auto;padding:8px 10px;font-size:13.5px}
+  .cal-tools .btn.sec{width:auto;padding:9px 14px}
+  .cal-nav{font-size:18px;line-height:1;padding:7px 14px !important}
+  .cal-tools .hint{margin:0 0 0 4px;font-weight:600;color:var(--ink)}
+  .cal-wrap{overflow-x:auto}
+  .cal{min-width:620px}
+  .cal-row{display:grid}
+  .cal-head .cal-rh,.cal-head .cal-corner{padding:8px 6px;border-bottom:2px solid var(--line)}
+  .cal-rh{text-align:center;font-weight:600;font-size:13.5px;display:flex;flex-direction:column;gap:1px}
+  .cal-rh small{font-weight:400;font-size:11px;color:var(--muted)}
+  .cal-body{position:relative}
+  .cal-gutter{position:relative}
+  .cal-hr{position:absolute;right:6px;font-size:11px;color:var(--muted);line-height:1}
+  .cal-col{position:relative;border-left:1px solid var(--line);cursor:pointer;
+    background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--cal-hr,52px))}
+  .cal-col:last-child{border-right:1px solid var(--line)}
+  .cal-col:hover{background-color:#fffafc}
+  .cal-ev{position:absolute;left:3px;right:3px;background:var(--grad);color:#fff;border-radius:7px;
+    padding:3px 7px;font-size:11px;overflow:hidden;cursor:default;box-shadow:0 3px 8px rgba(229,46,113,.25)}
+  .cal-ev b{display:block;font-weight:600}
+  .cal-ev span{font-size:10.5px;opacity:.92}
+  .cal-now{position:absolute;left:56px;right:0;height:2px;background:var(--pink);z-index:5;pointer-events:none}
+  .cal-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--pink)}
+  /* Week overview */
+  .wk-wrap{overflow-x:auto}
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;min-width:760px}
+  .wk-day{border:1.5px solid var(--line);border-radius:12px;padding:10px;min-height:160px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:8px}
+  .wk-day:hover{border-color:#f3cfdd;background:#fffafc}
+  .wk-day:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+  .wk-today{border-color:var(--pink);background:var(--grad-soft)}
+  .wk-hd{display:flex;align-items:baseline;gap:6px}
+  .wk-dn{font-size:12.5px;color:var(--muted);font-weight:500}
+  .wk-today .wk-dn{color:var(--pink)}
+  .wk-num{font-size:18px;font-weight:700}
+  .wk-evs{display:flex;flex-direction:column;gap:5px;overflow:hidden}
+  .wk-ev{font-size:11.5px;background:#fff;border:1px solid var(--line);color:#a83b5e;border-radius:7px;padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wk-ev b{font-weight:600;color:var(--ink)}
+  .wk-empty{font-size:12px;color:var(--muted);padding:4px 2px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="logo"><span class="ic">☀️</span> Sun Meeting</div>
+    <div class="nav">
+      <button id="navWeek" class="active" onclick="showView('week')">🗓️ สัปดาห์</button>
+      <button id="navCal" onclick="showView('cal')">📅 ตารางรายวัน</button>
+      <button id="navBook" onclick="showView('book')">✏️ จองห้อง</button>
+      <button id="navList" onclick="showView('list')">📋 รายการจองทั้งหมด</button>
+      <button id="navRefresh" onclick="reload()">↻ รีเฟรช</button>
+      <div class="conn" id="conn" onclick="openSettings()" title="ตั้งค่าการเชื่อมต่อ">
+        <span class="dot" id="connDot"></span><span id="connTxt">กำลังเชื่อมต่อ…</span> ⚙️
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="offlineBanner" class="banner hidden">
+    <span>⚠️</span>
+    <div><b>โหมดทดสอบ (ยังไม่เชื่อมฐานข้อมูลกลาง):</b> ข้อมูลถูกเก็บไว้ในเครื่องนี้เครื่องเดียว คนอื่นจะไม่เห็น
+    หากต้องการให้ทั้งทีมเห็นรายการรวมกัน ให้ตั้งค่า Google Sheet ตามคู่มือ แล้วกด ⚙️ เพื่อใส่ลิงก์</div>
+  </div>
+
+  <!-- ========== VIEW: WEEK (overview, หน้าแรก) ========== -->
+  <section id="view-week">
+    <div class="card">
+      <h2>ปฏิทินรายสัปดาห์</h2>
+      <div class="cal-tools">
+        <button class="btn sec cal-nav" onclick="weekShift(-1)" title="สัปดาห์ก่อนหน้า">‹</button>
+        <button class="btn sec" onclick="weekToday()">สัปดาห์นี้</button>
+        <button class="btn sec cal-nav" onclick="weekShift(1)" title="สัปดาห์ถัดไป">›</button>
+        <span class="hint" id="weekHint"></span>
+      </div>
+      <div id="weekArea"></div>
+      <div class="hint" style="margin-top:12px">คลิกที่วันเพื่อดูตารางห้องและจอง</div>
+    </div>
+  </section>
+
+  <!-- ========== VIEW: BOOK ========== -->
+  <section id="view-book" class="grid hidden">
+    <div class="card">
+      <h2>จองห้องประชุม</h2>
+      <form id="bookForm" onsubmit="return submitBooking(event)">
+        <div class="field">
+          <label>เลือกห้องประชุม <span class="req">*</span></label>
+          <select id="f_room" required onchange="onRoomDateChange()">
+            <option value="">— กรุณาเลือกห้อง —</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>วันที่ต้องการจอง <span class="req">*</span></label>
+          <input type="date" id="f_date" required onchange="onRoomDateChange()">
+        </div>
+        <div class="two">
+          <div class="field">
+            <label>เวลาเริ่มต้น <span class="req">*</span></label>
+            <select id="f_start" required onchange="onStartChange()"></select>
+          </div>
+          <div class="field">
+            <label>เวลาสิ้นสุด <span class="req">*</span></label>
+            <select id="f_end" required></select>
+          </div>
+        </div>
+        <div class="field">
+          <label>ชื่อผู้จอง <span class="req">*</span></label>
+          <input type="text" id="f_name" placeholder="กรอกชื่อ–นามสกุล" required>
+        </div>
+        <div class="field">
+          <label>หมายเหตุ / วัตถุประสงค์</label>
+          <input type="text" id="f_note" placeholder="เช่น ประชุมทีม Marketing (ไม่บังคับ)">
+        </div>
+        <button type="submit" class="btn" id="submitBtn">บันทึกการจอง</button>
+        <div class="hint" id="formHint">เลือกห้องและวันก่อน ระบบจะปิดช่วงเวลาที่ถูกจองไว้ไม่ให้เลือกโดยอัตโนมัติ</div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>สถานะห้องประชุม</h2>
+      <div id="roomPanel"></div>
+    </div>
+  </section>
+
+  <!-- ========== VIEW: LIST ========== -->
+  <section id="view-list" class="hidden">
+    <div class="card">
+      <h2>รายการจองทั้งหมด</h2>
+
+      <div class="stat-row">
+        <div class="stat"><div class="n" id="st_today">0</div><div class="t">วันนี้</div></div>
+        <div class="stat"><div class="n" id="st_week">0</div><div class="t">ใน 7 วัน</div></div>
+        <div class="stat"><div class="n" id="st_upcoming">0</div><div class="t">ที่กำลังจะถึง</div></div>
+      </div>
+
+      <div class="filters">
+        <div class="f">
+          <label>กรองตามห้อง</label>
+          <select id="flt_room" onchange="renderList()"><option value="">ทุกห้อง</option></select>
+        </div>
+        <div class="f">
+          <label>กรองตามวันที่</label>
+          <input type="date" id="flt_date" onchange="renderList()">
+        </div>
+        <div class="f">
+          <label>ค้นหาชื่อผู้จอง</label>
+          <input type="text" id="flt_name" placeholder="พิมพ์ชื่อ…" oninput="renderList()">
+        </div>
+        <div class="f" style="flex:none">
+          <label>&nbsp;</label>
+          <label style="display:flex;align-items:center;gap:7px;font-weight:500;cursor:pointer;height:44px">
+            <input type="checkbox" id="flt_past" onchange="renderList()" style="width:auto"> รวมที่ผ่านแล้ว
+          </label>
+        </div>
+        <div class="f" style="flex:none">
+          <label>&nbsp;</label>
+          <button class="btn sec" style="width:auto;padding:11px 16px" onclick="clearFilters()">ล้างตัวกรอง</button>
+        </div>
+      </div>
+
+      <div id="listArea"></div>
+    </div>
+  </section>
+
+  <!-- ========== VIEW: CALENDAR (day grid) ========== -->
+  <section id="view-cal" class="hidden">
+    <div class="card">
+      <h2>ตารางรายวัน</h2>
+      <div class="cal-tools">
+        <button class="btn sec cal-nav" onclick="calShift(-1)" title="วันก่อนหน้า">‹</button>
+        <input type="date" id="calDate" onchange="renderCal()">
+        <button class="btn sec cal-nav" onclick="calShift(1)" title="วันถัดไป">›</button>
+        <button class="btn sec" onclick="calToday()">วันนี้</button>
+        <span class="hint" id="calHint"></span>
+      </div>
+      <div id="calArea"></div>
+      <div class="hint" style="margin-top:12px">คลิกช่องว่างในตารางเพื่อจองห้องนั้นในเวลานั้น</div>
+    </div>
+  </section>
+</main>
+
+<!-- Settings Modal -->
+<div class="modal" id="settingsModal">
+  <div class="box">
+    <h3>⚙️ ตั้งค่าฐานข้อมูลกลาง (Google Sheet)</h3>
+    <p>วางลิงก์ Web App ที่ได้จากการ Deploy ใน Google Apps Script (ลงท้ายด้วย <b>/exec</b>) แล้วกดบันทึก ระบบจะจดจำไว้ในเครื่องนี้</p>
+    <label>Web App URL</label>
+    <input type="text" id="setUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    <p style="margin-top:10px">เคล็ดลับ: ถ้าอยากให้ทั้งทีมเชื่อมต่ออัตโนมัติโดยไม่ต้องตั้งค่าเอง ให้แก้บรรทัด <b>SCRIPT_URL</b> ในไฟล์ HTML แล้วส่งไฟล์ให้ทุกคน</p>
+    <div class="row">
+      <button class="btn sec" onclick="closeSettings()">ยกเลิก</button>
+      <button class="btn" onclick="saveSettings()">บันทึกการตั้งค่า</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============================ ข้อมูลห้อง ============================ */
+const ROOMS = [
+  {name:'Sun',      cap:14, icon:'☀️'},
+  {name:'Sunrise',  cap:22, icon:'🌅'},
+  {name:'Sunshine', cap:10, icon:'😎'},
+  {name:'Sunny',    cap:8,  icon:'🌤️'},
+  {name:'Summer',   cap:16, icon:'🏖️'},
+  {name:'Solar',    cap:60, icon:'🔆'},
+];
+const OPEN_H = 8, CLOSE_H = 20, STEP = 30; // เวลาทำการ 08:00–20:00, ช่วงละ 30 นาที
+const CAL_HOUR_PX = 52;                     // ความสูงต่อชั่วโมงในตารางรายวัน (sync กับ --cal-hr ใน CSS)
+
+/* ============================ สถานะระบบ ============================ */
+let BOOKINGS = [];
+let SORT = {key:'date', dir:1};
+let weekRef = '';   // วันอ้างอิงของสัปดาห์ที่กำลังดู (ตั้งใน init)
+const LS_KEY = 'sunmeeting_bookings_v1';
+const LS_URL = 'sunmeeting_script_url';
+
+function getUrl(){ return (SCRIPT_URL && SCRIPT_URL.trim()) || localStorage.getItem(LS_URL) || ''; }
+function isOnline(){ return !!getUrl(); }
+
+/* ============================ ตัวช่วย ============================ */
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function nowHM(){ const d=new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function addDays(s,n){ const d=new Date(s+'T00:00:00'); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function fmtDate(s){
+  if(!s) return '';
+  const [y,m,d] = s.split('-');
+  const months=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return `${parseInt(d)} ${months[parseInt(m)-1]} ${parseInt(y)+543}`;
+}
+function overlap(aS,aE,bS,bE){ return aS < bE && bS < aE; } // ช่วงเวลาทับกันหรือไม่
+
+function toast(msg,type){
+  const t=$('toast'); t.textContent=msg; t.className='show '+(type||'');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.className='',3200);
+}
+
+/* ============================ สร้างตัวเลือกเวลา ============================ */
+function timeSlots(){
+  const out=[];
+  for(let h=OPEN_H; h<=CLOSE_H; h++){
+    for(let m=0; m<60; m+=STEP){
+      if(h===CLOSE_H && m>0) break;
+      out.push(`${pad(h)}:${pad(m)}`);
+    }
+  }
+  return out;
+}
+function toMin(t){ const p=String(t).split(':'); return (parseInt(p[0],10)||0)*60+(parseInt(p[1],10)||0); }
+
+// ช่วงเวลาที่ถูกจองแล้วของห้อง+วันที่เลือก (เรียงตามเวลา)
+function bookedRanges(){
+  const room=$('f_room').value, date=$('f_date').value;
+  if(!room||!date) return [];
+  return BOOKINGS.filter(b=>b.room===room && b.date===date)
+                 .map(b=>[toMin(b.start),toMin(b.end)])
+                 .sort((a,b)=>a[0]-b[0]);
+}
+
+// สร้างตัวเลือก "เวลาเริ่ม" โดยปิดช่วงที่ถูกจอง/เป็นอดีต
+function refreshTimeOptions(){
+  const slots=timeSlots();
+  const room=$('f_room').value, date=$('f_date').value;
+  const ranges=bookedRanges();
+  const isToday=date===todayStr();
+  const nowM=toMin(nowHM());
+  const prev=$('f_start').value;
+  let html='<option value="">— เลือก —</option>';
+  for(let i=0;i<slots.length-1;i++){            // เริ่มได้ถึงก่อนเวลาปิด 1 ช่วง
+    const t=slots[i], m=toMin(t);
+    const inBooking=ranges.some(([s,e])=>m>=s && m<e);
+    const past=isToday && m<nowM;
+    const dis=!room||!date||inBooking||past;
+    const lbl=inBooking?`${t} · จองแล้ว`:(past?`${t} · ผ่านแล้ว`:t);
+    html+=`<option value="${t}" ${dis?'disabled':''}>${lbl}</option>`;
+  }
+  $('f_start').innerHTML=html;
+  // คงค่าที่เลือกไว้ถ้ายังเลือกได้
+  if(prev){ const o=$('f_start').querySelector(`option[value="${prev}"]`); if(o&&!o.disabled) $('f_start').value=prev; }
+  refreshEndOptions();
+}
+
+// สร้างตัวเลือก "เวลาสิ้นสุด" ให้ไม่เกินคิวจองถัดไป และมากกว่าเวลาเริ่ม
+function refreshEndOptions(){
+  const slots=timeSlots();
+  const room=$('f_room').value, date=$('f_date').value;
+  const ranges=bookedRanges();
+  const start=$('f_start').value;
+  const startM=start?toMin(start):null;
+  let limit=toMin(slots[slots.length-1]);       // เวลาปิดทำการ
+  if(startM!=null) ranges.forEach(([s])=>{ if(s>=startM && s<limit) limit=s; });
+  const prev=$('f_end').value;
+  let html='<option value="">— เลือก —</option>';
+  for(let i=1;i<slots.length;i++){
+    const t=slots[i], m=toMin(t);
+    let dis=!room||!date||!start;
+    if(start) dis = dis || m<=startM || m>limit;
+    html+=`<option value="${t}" ${dis?'disabled':''}>${t}</option>`;
+  }
+  $('f_end').innerHTML=html;
+  // เลือกเวลาสิ้นสุดที่ใช้ได้ตัวแรกให้อัตโนมัติ ถ้ายังไม่ได้เลือกหรือค่าเดิมใช้ไม่ได้
+  if(start){
+    let keep = prev && (()=>{const o=$('f_end').querySelector(`option[value="${prev}"]`);return o&&!o.disabled;})();
+    if(keep){ $('f_end').value=prev; }
+    else{ const first=$('f_end').querySelector('option:not([disabled])[value]:not([value=""])'); if(first) $('f_end').value=first.value; }
+  }
+}
+
+function onRoomDateChange(){ renderRoomPanel(); refreshTimeOptions(); }
+function onStartChange(){ refreshEndOptions(); }
+
+// คลิกห้องในแผงสถานะ → เติมห้องลงฟอร์ม แล้วโฟกัสที่เวลาเริ่ม
+function pickRoom(name){ $('f_room').value = name; onRoomDateChange(); $('f_start').focus(); }
+
+/* ============================ โหลด / บันทึกข้อมูล ============================ */
+function showLoading(){
+  const h='<div class="loading"><span class="spin"></span> กำลังโหลดข้อมูล…</div>';
+  $('roomPanel').innerHTML=h; $('listArea').innerHTML=h;
+}
+async function reload(){ showLoading(); await loadBookings(); renderAll(); }
+
+async function loadBookings(){
+  setConn('loading');
+  if(!isOnline()){
+    BOOKINGS = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+    setConn('offline');
+    $('offlineBanner').classList.remove('hidden');
+    return;
+  }
+  $('offlineBanner').classList.add('hidden');
+  try{
+    const r = await fetch(getUrl()+'?action=list', {method:'GET'});
+    const data = await r.json();
+    BOOKINGS = Array.isArray(data) ? data : (data.bookings||[]);
+    setConn('online');
+  }catch(err){
+    setConn('error');
+    toast('เชื่อมต่อฐานข้อมูลไม่สำเร็จ — ตรวจสอบลิงก์ในการตั้งค่า ⚙️','err');
+    BOOKINGS = [];
+  }
+}
+
+async function saveBooking(b){
+  if(!isOnline()){
+    // โหมดทดสอบ: ตรวจซ้ำเองแล้วเก็บลงเครื่อง
+    const conflict = BOOKINGS.find(x=>x.room===b.room && x.date===b.date && overlap(b.start,b.end,x.start,x.end));
+    if(conflict) return {ok:false, error:'overlap', conflict};
+    b.id = 'local-'+Date.now();
+    b.createdAt = new Date().toISOString();
+    BOOKINGS.push(b);
+    localStorage.setItem(LS_KEY, JSON.stringify(BOOKINGS));
+    return {ok:true, booking:b};
+  }
+  // โหมดออนไลน์: ส่งให้เซิร์ฟเวอร์ตรวจซ้ำ (มี LockService กันชนพร้อมกัน)
+  const r = await fetch(getUrl(), {
+    method:'POST',
+    body: JSON.stringify(Object.assign({action:'add'}, b))  // ใช้ text/plain เพื่อเลี่ยง CORS preflight
+  });
+  return await r.json();
+}
+
+async function deleteBooking(id){
+  if(!confirm('ต้องการยกเลิกการจองนี้ใช่หรือไม่?')) return;
+  if(!isOnline()){
+    BOOKINGS = BOOKINGS.filter(b=>b.id!==id);
+    localStorage.setItem(LS_KEY, JSON.stringify(BOOKINGS));
+    renderAll(); toast('ยกเลิกการจองแล้ว','ok'); return;
+  }
+  try{
+    const r = await fetch(getUrl(), {method:'POST', body: JSON.stringify({action:'delete', id})});
+    const res = await r.json();
+    if(res.ok){ await reload(); toast('ยกเลิกการจองแล้ว','ok'); }
+    else toast('ยกเลิกไม่สำเร็จ','err');
+  }catch(e){ toast('เชื่อมต่อไม่สำเร็จ','err'); }
+}
+
+/* ============================ บันทึกการจอง (ฟอร์ม) ============================ */
+async function submitBooking(ev){
+  ev.preventDefault();
+  const b = {
+    room:  $('f_room').value,
+    date:  $('f_date').value,
+    start: $('f_start').value,
+    end:   $('f_end').value,
+    bookedBy: $('f_name').value.trim(),
+    note:  $('f_note').value.trim()
+  };
+  // ตรวจความถูกต้องเบื้องต้น
+  if(!b.room||!b.date||!b.start||!b.end||!b.bookedBy){ toast('กรุณากรอกข้อมูลที่มี * ให้ครบ','err'); return false; }
+  if(b.end <= b.start){ toast('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น','err'); return false; }
+  if(b.date < todayStr()){ toast('ไม่สามารถจองย้อนหลังได้','err'); return false; }
+  if(b.date===todayStr() && b.start < nowHM()){ toast('เวลาเริ่มต้องไม่เป็นอดีต','err'); return false; }
+
+  const btn=$('submitBtn'); btn.disabled=true; btn.textContent='กำลังบันทึก…';
+  try{
+    if(isOnline()) await loadBookings();           // ดึงข้อมูลล่าสุดก่อนจอง
+    const res = await saveBooking(b);
+    if(res.ok){
+      toast(`จองห้อง ${b.room} วันที่ ${fmtDate(b.date)} เวลา ${b.start}–${b.end} สำเร็จ ✓`,'ok');
+      $('bookForm').reset();
+      $('f_date').value = b.date;   // คงวันเดิม จองต่อได้ + แผงสถานะตามวันนั้น
+      refreshTimeOptions();
+      await reload();
+    }else if(res.error==='overlap'){
+      const c=res.conflict;
+      toast(`เวลานี้ถูกจองแล้ว: ${c.room} ${c.start}–${c.end} โดย ${c.bookedBy} — กรุณาเลือกเวลาอื่น`,'err');
+      await reload();
+    }else{
+      toast('บันทึกไม่สำเร็จ: '+(res.error||'ไม่ทราบสาเหตุ'),'err');
+    }
+  }catch(err){
+    toast('เกิดข้อผิดพลาดในการเชื่อมต่อ','err');
+  }finally{
+    btn.disabled=false; btn.textContent='บันทึกการจอง';
+  }
+  return false;
+}
+
+/* ============================ แสดงผล: สถานะห้อง ============================ */
+function bookingsFor(room,date){
+  return BOOKINGS.filter(b=>b.room===room && b.date===date).sort((a,b)=>a.start.localeCompare(b.start));
+}
+function renderRoomPanel(){
+  const date = $('f_date').value || todayStr();   // ตามวันที่ในฟอร์ม
+  const OPENM=OPEN_H*60, SPAN=CLOSE_H*60-OPENM;
+  const html = ROOMS.map(r=>{
+    const todays = bookingsFor(r.name, date);
+    const busy = todays.length>0;
+    const sub = busy
+      ? todays.map(b=>`${b.start}–${b.end} · ${escapeHtml(b.bookedBy)}`).join('<br>')
+      : 'ว่างทั้งวัน';
+    const segs = todays.map(b=>{
+      const s=toMin(b.start), e=toMin(b.end);
+      return `<span class="seg" style="left:${(s-OPENM)/SPAN*100}%;width:${(e-s)/SPAN*100}%" title="${b.start}–${b.end} · ${escapeHtml(b.bookedBy)}"></span>`;
+    }).join('');
+    return `<div class="room" tabindex="0" title="คลิกเพื่อจองห้องนี้"
+      onclick="pickRoom('${r.name}')"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickRoom('${r.name}')}">
+      <div class="av">${r.icon}</div>
+      <div class="info">
+        <div class="nm">${r.name}</div>
+        <div class="cap">👥 จุได้ ${r.cap} คน</div>
+        <div class="tl">${segs}</div>
+        <div class="tl-lab"><span>${pad(OPEN_H)}:00</span><span>${pad(CLOSE_H)}:00</span></div>
+        <div class="sub">${sub}</div>
+      </div>
+      <div class="badge ${busy?'busy':'free'}">${busy?'มีจอง '+todays.length:'ว่าง'}</div>
+    </div>`;
+  }).join('');
+  $('roomPanel').innerHTML = `<div class="hint" style="margin:-4px 0 12px">สถานะวันที่ ${fmtDate(date)} · แตะห้องเพื่อจอง</div>` + html;
+}
+
+/* ============================ แสดงผล: ปฏิทินรายสัปดาห์ (หน้าแรก) ============================ */
+function weekStart(s){ const d=new Date(s+'T00:00:00'); d.setDate(d.getDate()-d.getDay()); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function weekShift(n){ weekRef=addDays(weekRef||todayStr(), n*7); renderWeek(); }
+function weekToday(){ weekRef=todayStr(); renderWeek(); }
+function openDay(date){ $('calDate').value=date; showView('cal'); }   // คลิกวัน → ตารางห้องวันนั้น
+function renderWeek(){
+  if(!weekRef) weekRef=todayStr();
+  const start=weekStart(weekRef), t=todayStr();
+  const dayNames=['อา','จ','อ','พ','พฤ','ศ','ส'];
+  let cells='';
+  for(let i=0;i<7;i++){
+    const date=addDays(start,i), dd=date.split('-')[2];
+    const isToday=date===t;
+    const evs=BOOKINGS.filter(b=>b.date===date).sort((a,b)=>a.start.localeCompare(b.start));
+    const chips = evs.length
+      ? evs.map(b=>`<div class="wk-ev" title="${b.start}–${b.end} · ${escapeHtml(b.room)} · ${escapeHtml(b.bookedBy)}"><b>${b.start}</b> ${roomIcon(b.room)} ${escapeHtml(b.room)}</div>`).join('')
+      : `<div class="wk-empty">ว่าง</div>`;
+    cells+=`<div class="wk-day${isToday?' wk-today':''}" tabindex="0" title="คลิกเพื่อดู/จองวันนี้"
+      onclick="openDay('${date}')"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDay('${date}')}">
+      <div class="wk-hd"><span class="wk-dn">${dayNames[i]}</span> <span class="wk-num">${parseInt(dd)}</span></div>
+      <div class="wk-evs">${chips}</div>
+    </div>`;
+  }
+  $('weekHint').textContent = `${fmtDate(start)} – ${fmtDate(addDays(start,6))}`;
+  $('weekArea').innerHTML=`<div class="wk-wrap"><div class="week">${cells}</div></div>`;
+}
+
+/* ============================ แสดงผล: ตารางรายวัน (day grid) ============================ */
+function calShift(n){ $('calDate').value = addDays($('calDate').value||todayStr(), n); renderCal(); }
+function calToday(){ $('calDate').value = todayStr(); renderCal(); }
+function renderCal(){
+  if(!$('calDate').value) $('calDate').value = todayStr();
+  const date=$('calDate').value;
+  const OPENM=OPEN_H*60, CLOSEM=CLOSE_H*60, SPAN=CLOSEM-OPENM;
+  const PXMIN=CAL_HOUR_PX/60, BODY=SPAN*PXMIN;
+  const tmpl=`56px repeat(${ROOMS.length},1fr)`;
+  const head=`<div class="cal-corner"></div>`+ROOMS.map(r=>`<div class="cal-rh">${r.icon} ${r.name}<small>${r.cap} คน</small></div>`).join('');
+  let gutter='';
+  for(let h=OPEN_H;h<=CLOSE_H;h++) gutter+=`<div class="cal-hr" style="top:${(h-OPEN_H)*CAL_HOUR_PX}px">${pad(h)}:00</div>`;
+  const cols=ROOMS.map(r=>{
+    const evs=bookingsFor(r.name,date).map(b=>{
+      const s=toMin(b.start), e=toMin(b.end);
+      return `<div class="cal-ev" style="top:${(s-OPENM)*PXMIN}px;height:${(e-s)*PXMIN}px" onclick="event.stopPropagation()" title="${b.start}–${b.end} · ${escapeHtml(b.bookedBy)}${b.note?' · '+escapeHtml(b.note):''}"><b>${b.start}–${b.end}</b><span>${escapeHtml(b.bookedBy)}</span></div>`;
+    }).join('');
+    return `<div class="cal-col" style="height:${BODY}px" onclick="calClick(event,'${r.name}')">${evs}</div>`;
+  }).join('');
+  let now='';
+  if(date===todayStr()){ const nm=toMin(nowHM()); if(nm>=OPENM&&nm<=CLOSEM) now=`<div class="cal-now" style="top:${(nm-OPENM)*PXMIN}px"></div>`; }
+  $('calHint').textContent = fmtDate(date);
+  $('calArea').innerHTML=`<div class="cal-wrap"><div class="cal" style="--cal-hr:${CAL_HOUR_PX}px">
+    <div class="cal-row cal-head" style="grid-template-columns:${tmpl}">${head}</div>
+    <div class="cal-row cal-body" style="grid-template-columns:${tmpl}">
+      <div class="cal-gutter" style="height:${BODY}px">${gutter}</div>${cols}${now}
+    </div>
+  </div></div>`;
+}
+// คลิกช่องว่างในตาราง → เติมห้อง+วัน+เวลาเริ่มลงฟอร์มแล้วไปหน้าจอง
+function calClick(ev, room){
+  const rect=ev.currentTarget.getBoundingClientRect();
+  const y=ev.clientY-rect.top;
+  const PXMIN=CAL_HOUR_PX/60;
+  let min=OPEN_H*60 + Math.floor(y/PXMIN/STEP)*STEP;     // snap ลงเป็นช่วง 30 นาที
+  min=Math.max(OPEN_H*60, Math.min(min, CLOSE_H*60-STEP));
+  const startStr=`${pad(Math.floor(min/60))}:${pad(min%60)}`;
+  $('f_date').value=$('calDate').value||todayStr();
+  $('f_room').value=room;
+  onRoomDateChange();
+  const o=$('f_start').querySelector(`option[value="${startStr}"]`);
+  if(o && !o.disabled){ $('f_start').value=startStr; onStartChange(); }
+  showView('book');
+  $('f_start').focus();
+}
+
+/* ============================ แสดงผล: รายการจองทั้งหมด ============================ */
+function setSort(key){
+  if(SORT.key===key) SORT.dir*=-1; else {SORT.key=key; SORT.dir=1;}
+  renderList();
+}
+function renderList(){
+  const t=todayStr(), nh=nowHM();
+  const isPast = b => (b.date < t) || (b.date===t && b.end < nh);
+  const fRoom=$('flt_room').value, fDate=$('flt_date').value, fName=$('flt_name').value.trim().toLowerCase();
+  const showPast=$('flt_past').checked;
+  let rows = BOOKINGS.filter(b=>
+    (!fRoom || b.room===fRoom) &&
+    (!fDate || b.date===fDate) &&
+    (!fName || (b.bookedBy||'').toLowerCase().includes(fName)) &&
+    (showPast || fDate || !isPast(b))      // default: ซ่อนที่ผ่านแล้ว (เว้นเลือกวันเจาะจง/ติ๊กรวมอดีต)
+  );
+  // เรียงลำดับ
+  rows.sort((a,b)=>{
+    let va,vb;
+    if(SORT.key==='date'){ va=a.date+a.start; vb=b.date+b.start; }
+    else { va=(a[SORT.key]||'').toString().toLowerCase(); vb=(b[SORT.key]||'').toString().toLowerCase(); }
+    return va<vb?-SORT.dir : va>vb?SORT.dir : 0;
+  });
+
+  // สถิติ
+  const weekEnd=addDays(t,7);
+  $('st_today').textContent = BOOKINGS.filter(b=>b.date===t).length;
+  $('st_week').textContent = BOOKINGS.filter(b=> b.date>=t && b.date<weekEnd && !isPast(b)).length;
+  $('st_upcoming').textContent = BOOKINGS.filter(b=> !isPast(b)).length;
+
+  if(rows.length===0){
+    $('listArea').innerHTML = `<div class="empty"><div class="big">🗓️</div>${showPast||fDate?'ยังไม่มีรายการจองที่ตรงกับเงื่อนไข':'ไม่มีรายการที่กำลังจะถึง — ติ๊ก “รวมที่ผ่านแล้ว” เพื่อดูย้อนหลัง'}</div>`;
+    return;
+  }
+  const arrow = k => SORT.key===k ? (SORT.dir>0?' ▲':' ▼') : '';
+  const body = rows.map(b=>{
+    const past = (b.date < t) || (b.date===t && b.end < nh);
+    const isToday = b.date===t && !past;
+    const tag = past?`<span class="tag-past">ผ่านแล้ว</span>` : isToday?`<span class="tag-today">วันนี้</span>`:'';
+    return `<tr style="${past?'opacity:.55':''}">
+      <td><span class="pill">${roomIcon(b.room)} ${escapeHtml(b.room)}</span></td>
+      <td>${fmtDate(b.date)}${tag}</td>
+      <td>${b.start}–${b.end}</td>
+      <td><span class="who">${escapeHtml(b.bookedBy||'-')}</span></td>
+      <td>${escapeHtml(b.note||'')||'<span style="color:#c2bcc9">—</span>'}</td>
+      <td>${past?'':`<button class="x" onclick="deleteBooking('${b.id}')">ยกเลิก</button>`}</td>
+    </tr>`;
+  }).join('');
+  $('listArea').innerHTML = `<div class="tbl-wrap"><table>
+    <thead><tr>
+      <th onclick="setSort('room')">ห้อง${arrow('room')}</th>
+      <th onclick="setSort('date')">วันที่ / เวลา${arrow('date')}</th>
+      <th>เวลา</th>
+      <th onclick="setSort('bookedBy')">ผู้จอง${arrow('bookedBy')}</th>
+      <th>หมายเหตุ</th>
+      <th></th>
+    </tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function clearFilters(){ $('flt_room').value=''; $('flt_date').value=''; $('flt_name').value=''; $('flt_past').checked=false; renderList(); }
+function roomIcon(name){ const r=ROOMS.find(x=>x.name===name); return r?r.icon:'📍'; }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ============================ มุมมอง / การเชื่อมต่อ ============================ */
+function showView(v){
+  ['week','book','cal','list'].forEach(x=>{
+    $('view-'+x).classList.toggle('hidden', x!==v);
+    $('nav'+x.charAt(0).toUpperCase()+x.slice(1)).classList.toggle('active', x===v);
+  });
+  if(v==='week') renderWeek();
+  else if(v==='list') renderList();
+  else if(v==='cal') renderCal();
+  else renderRoomPanel();
+}
+function setConn(state){
+  const dot=$('connDot'), txt=$('connTxt');
+  if(state==='online'){ dot.className='dot'; txt.textContent='เชื่อมต่อฐานข้อมูลกลางแล้ว'; }
+  else if(state==='offline'){ dot.className='dot off'; txt.textContent='โหมดทดสอบ (เครื่องนี้)'; }
+  else if(state==='loading'){ dot.className='dot off'; txt.textContent='กำลังเชื่อมต่อ…'; }
+  else { dot.className='dot off'; txt.textContent='เชื่อมต่อไม่สำเร็จ'; }
+}
+function renderAll(){ fillSelects(); renderRoomPanel(); refreshTimeOptions(); renderList(); renderCal(); renderWeek(); }
+function fillSelects(){
+  const opt = ROOMS.map(r=>`<option value="${r.name}">${r.name} (${r.cap} คน)</option>`).join('');
+  $('f_room').innerHTML = '<option value="">— กรุณาเลือกห้อง —</option>'+opt;
+  $('flt_room').innerHTML = '<option value="">ทุกห้อง</option>'+opt;
+}
+
+/* ============================ ตั้งค่า ============================ */
+function openSettings(){ $('setUrl').value = localStorage.getItem(LS_URL)||''; $('settingsModal').classList.add('show'); }
+function closeSettings(){ $('settingsModal').classList.remove('show'); }
+function saveSettings(){
+  const u=$('setUrl').value.trim();
+  if(u) localStorage.setItem(LS_URL,u); else localStorage.removeItem(LS_URL);
+  closeSettings(); toast('บันทึกการตั้งค่าแล้ว','ok'); reload();
+}
+
+/* ============================ เริ่มต้น ============================ */
+(async function init(){
+  fillSelects();
+  const t=todayStr();
+  $('f_date').min=t; $('f_date').value=t;
+  $('calDate').value=t;
+  weekRef=t;
+  showLoading();
+  await loadBookings();
+  renderAll();
+})();
+</script>
+</body>
+</html>
